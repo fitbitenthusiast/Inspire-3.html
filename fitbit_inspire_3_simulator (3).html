@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fitbit Inspire 3 Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 20% 20%, #151b2b 0%, #0b0d12 55%, #07080c 100%);
+      color: #f1f5f9;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Realistic Inspire 3 Band & Bezel (Parme / Parma violet silicone) */
+    .watch-band {
+      width: 112px;
+      height: 54px;
+      background: linear-gradient(90deg, #b8a3d1 0%, #c8b6de 22%, #a78ec4 60%, #9478b5 100%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        inset 0 2px 6px rgba(255, 255, 255, 0.28),
+        inset 0 -2px 8px rgba(59, 41, 82, 0.45),
+        0 8px 20px rgba(0, 0, 0, 0.55);
+    }
+    .watch-band-top {
+      border-radius: 22px 22px 6px 6px;
+      margin-bottom: -6px;
+      border-bottom: none;
+    }
+    .watch-band-bottom {
+      border-radius: 6px 6px 22px 22px;
+      margin-top: -6px;
+      border-top: none;
+    }
+    .watch-bezel {
+      position: relative;
+      width: 214px;
+      height: 368px;
+      border-radius: 56px;
+      background: linear-gradient(145deg, #272d38 0%, #11151d 55%, #1d222c 100%);
+      padding: 16px 14px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.85),
+        inset 0 1px 2px rgba(255, 255, 255, 0.16),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    /* Side haptic buttons */
+    .haptic-btn {
+      position: absolute;
+      width: 7px;
+      height: 52px;
+      background: linear-gradient(90deg, #333c4d, #1f2530);
+      border: 1px solid #414c61;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .haptic-btn:hover { background: linear-gradient(90deg, #00b0b9, #007e85); border-color: #00d4df; }
+    .haptic-btn:active { transform: translateY(-50%) scaleX(0.7); }
+    .haptic-left { left: -6px; top: 50%; transform: translateY(-50%); border-radius: 4px 0 0 4px; }
+    .haptic-right { right: -6px; top: 50%; transform: translateY(-50%); border-radius: 0 4px 4px 0; }
+
+    /* Pure Black Narrow Vertical AMOLED Display */
+    .amoled-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 42px;
+      background: #000000;
+      overflow: hidden;
+      border: 1px solid #181c24;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 1);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Subtle scrollbar for narrow watch menus */
+    .watch-scroll::-webkit-scrollbar { width: 3px; }
+    .watch-scroll::-webkit-scrollbar-track { background: transparent; }
+    .watch-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 99px; }
+
+    .screen-view {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: #000000;
+    }
+
+    /* Transitions */
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    .slide-in-left { animation: slideInLeft 0.22s ease-out; }
+    .slide-in-right { animation: slideInRight 0.22s ease-out; }
+    .slide-in-up { animation: slideInUp 0.22s ease-out; }
+    .slide-in-down { animation: slideInDown 0.22s ease-out; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideInLeft { from { transform: translateX(35%); opacity: 0.4; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes slideInRight { from { transform: translateX(-35%); opacity: 0.4; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes slideInUp { from { transform: translateY(30%); opacity: 0.4; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes slideInDown { from { transform: translateY(-30%); opacity: 0.4; } to { transform: translateY(0); opacity: 1; } }
+
+    /* Guide Target Glowing Ring */
+    .guide-pulse {
+      outline: 2px solid #00d4df !important;
+      outline-offset: 2px;
+      animation: targetPulse 1.3s ease-in-out infinite;
+    }
+    @keyframes targetPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 212, 223, 0.75); }
+      50% { box-shadow: 0 0 0 8px rgba(0, 212, 223, 0); }
+    }
+
+    /* Fitbit logo pulse during restart */
+    .fitbit-logo-pulse {
+      animation: logoPulse 1.4s ease-in-out infinite;
+    }
+    @keyframes logoPulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.04); }
+    }
+
+    /* Relax breathing circle */
+    .breathe-ring {
+      animation: breathe 4s ease-in-out infinite;
+    }
+    @keyframes breathe {
+      0%, 100% { transform: scale(0.82); opacity: 0.65; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+
+    /* Swipe hint overlay */
+    .swipe-hint-badge {
+      animation: hintBounce 1.1s ease-in-out infinite;
+    }
+    @keyframes hintBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+  </style>
+</head>
+<body class="p-4 sm:p-6 lg:p-8 flex flex-col items-center">
+
+  <!-- Header -->
+  <header class="w-full max-w-6xl flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-800/80">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center">
+        <svg viewBox="0 0 100 100" class="w-6 h-6">
+          <circle cx="24" cy="50" r="6" fill="#00B0B9"/>
+          <circle cx="42" cy="34" r="7" fill="#00B0B9"/>
+          <circle cx="42" cy="50" r="7" fill="#00B0B9"/>
+          <circle cx="42" cy="66" r="7" fill="#00B0B9"/>
+          <circle cx="62" cy="24" r="8" fill="#00B0B9"/>
+          <circle cx="62" cy="50" r="8" fill="#00B0B9"/>
+          <circle cx="62" cy="76" r="8" fill="#00B0B9"/>
+          <circle cx="82" cy="50" r="9" fill="#00B0B9"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Fitbit Inspire 3 Simulator</h1>
+        <p class="text-xs text-slate-400">Interactive AMOLED tracker with exact vertical menus &amp; guided walkthroughs</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 text-xs">
+      <span class="px-2.5 py-1 rounded-full bg-slate-800/90 border border-slate-700 text-slate-300">
+        Screen: <strong id="currentScreenBadge" class="text-cyan-400 ml-1">Clock Face</strong>
+      </span>
+      <button onclick="navigateTo('clock', 'fade-in')" class="px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition cursor-pointer">
+        Home
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Two-Panel Layout -->
+  <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- LEFT PANEL: Realistic Fitbit Inspire 3 Simulator -->
+    <section class="lg:col-span-5 flex flex-col items-center justify-center bg-slate-900/60 border border-slate-800/80 rounded-3xl p-6 shadow-2xl">
+      <div class="text-[11px] text-slate-400 mb-4 text-center flex flex-wrap items-center justify-center gap-2">
+        <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">Drag / Swipe</span>
+        <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">Scroll Wheel</span>
+        <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">Side Buttons (Hold = Quick Menu)</span>
+      </div>
+
+      <!-- Tracker Assembly -->
+      <div class="flex flex-col items-center relative">
+        <div class="watch-band watch-band-top"></div>
+
+        <div class="watch-bezel" id="watchBezel">
+          <button type="button" class="haptic-btn haptic-left" title="Side button: Short press = Back / Home / Wake, Long press = Quick Menu" aria-label="Left haptic button" id="hapticLeft"></button>
+          <button type="button" class="haptic-btn haptic-right" title="Side button: Short press = Back / Home / Wake, Long press = Quick Menu" aria-label="Right haptic button" id="hapticRight"></button>
+
+          <div class="amoled-screen" id="amoledScreen">
+            <div id="watchViewport" class="w-full h-full relative"></div>
+            <div id="watchToast" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-slate-800/95 border border-slate-600 text-[10px] font-semibold text-white whitespace-nowrap opacity-0 transition-opacity duration-200 z-30"></div>
+            <div id="swipeHintOverlay" class="pointer-events-none hidden absolute inset-x-0 bottom-2 flex justify-center z-20">
+              <div id="swipeHintText" class="swipe-hint-badge px-2.5 py-1 rounded-full bg-cyan-500/90 text-black text-[10px] font-bold shadow-lg"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="watch-band watch-band-bottom"></div>
+      </div>
+
+      <!-- Desktop Arrow Controls -->
+      <div class="mt-5 flex flex-col items-center gap-1.5">
+        <div class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Desktop Navigation Controls</div>
+        <div class="grid grid-cols-3 gap-1.5 w-36">
+          <div></div>
+          <button onclick="handleSwipe('up')" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer" title="Swipe Up (Fitbit Today)">▲</button>
+          <div></div>
+          <button onclick="handleSwipe('left')" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer" title="Swipe Left">◀</button>
+          <button onclick="handleSideShortPress()" class="p-2 rounded-xl bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold transition cursor-pointer" title="Side Button: Back / Home">●</button>
+          <button onclick="handleSwipe('right')" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer" title="Swipe Right">▶</button>
+          <div></div>
+          <button onclick="handleSwipe('down')" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer" title="Swipe Down (Quick Settings)">▼</button>
+          <div></div>
+        </div>
+        <div class="flex items-center gap-2 mt-1 text-[10px] text-slate-500">
+          <span>▲ Today</span>
+          <span>•</span>
+          <span>▼ Quick Settings</span>
+          <span>•</span>
+          <span>◀▶ Apps</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Interactive Guide -->
+    <section class="lg:col-span-7 flex flex-col bg-slate-900/60 border border-slate-800/80 rounded-3xl p-5 sm:p-6 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">Interactive Guide</h2>
+          <p class="text-xs text-slate-400">Pick a task below to get step-by-step live instructions on the tracker</p>
+        </div>
+        <button id="clearGuideBtn" onclick="selectGuide(null)" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700 cursor-pointer">
+          All Guides
+        </button>
+      </div>
+
+      <div class="relative mb-4">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
+        <input
+          type="text"
+          id="guideSearch"
+          placeholder="Search walkthroughs (e.g. factory reset, vibration, water lock, exercise)..."
+          class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-cyan-500 focus:outline-none text-xs sm:text-sm text-slate-100 placeholder-slate-500"
+        />
+      </div>
+
+      <div id="guideCompleteBanner" class="hidden mb-4 p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-lg">🎉</span>
+          <div>
+            <div class="text-xs font-bold text-emerald-300">Walkthrough Completed!</div>
+            <div class="text-[11px] text-emerald-200/80">You successfully followed every step on the Fitbit Inspire 3.</div>
+          </div>
+        </div>
+        <button onclick="selectGuide(null)" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-black text-xs font-bold hover:bg-emerald-400 cursor-pointer">Done</button>
+      </div>
+
+      <div id="guideList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      <div id="activeGuideView" class="hidden flex-col gap-3"></div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // Application State (No localStorage for full Google Sites iframe safety)
+    // =========================================================================
+    const CAROUSEL = ['notifications', 'exercise', 'alarms', 'timers', 'relax'];
+
+    const state = {
+      screen: 'clock',
+      history: [],
+      animClass: 'fade-in',
+      statIndex: 0,
+      waterLock: false,
+      wornOnWrist: true,
+      sleepMode: false,
+      dnd: false,
+      autoWake: true,
+      displayBrightness: 'Normal',
+      quietModeExerciseFocus: false,
+      heartRateOn: true,
+      azmNotif: true,
+      buttonLock: false,
+      vibration: 'Normal',
+      exerciseGoal: 'None',
+      exerciseLaps: 'Off',
+      exerciseHrZone: true,
+      exerciseGps: true,
+      exerciseAutoPause: true,
+      exerciseAutoStop: false,
+      exerciseAod: false,
+      exerciseRunning: false,
+      exerciseSeconds: 0,
+      alarms: [
+        { id: 1, time: '07:00', label: 'Wake up', enabled: true },
+        { id: 2, time: '08:30', label: 'Morning walk', enabled: false },
+      ],
+      timerSeconds: 300,
+      timerRunning: false,
+      relaxRunning: false,
+      holdProgress: 0,
+      screenOff: false,
+      activeGuideId: null,
+      guideCompleted: false,
+      visitedSteps: {},
+      _vibChanged: false,
+      _alarmTouched: false,
+    };
+
+    const STATS = [
+      { label: 'STEPS', value: '8,426', color: '#00B0B9', icon: '👣' },
+      { label: 'BPM', value: '68', color: '#F43F5E', icon: '❤️' },
+      { label: 'CALS', value: '1,840', color: '#F97316', icon: '🔥' },
+      { label: 'AZM', value: '32', color: '#FACC15', icon: '⚡' },
+      { label: 'KM', value: '6.1', color: '#38BDF8', icon: '📍' },
+    ];
+
+    const SCREEN_NAMES = {
+      clock: 'Clock Face',
+      today: 'Fitbit Today',
+      quick_settings: 'Quick Settings',
+      quick_menu: 'Quick Menu',
+      notifications: 'Notifications',
+      exercise: 'Exercise',
+      exercise_menu: 'Run Options',
+      exercise_active: 'Live Workout',
+      alarms: 'Alarms',
+      timers: 'Timers',
+      relax: 'Relax',
+      settings: 'Settings',
+      settings_display: 'Display Settings',
+      settings_quiet: 'Quiet Modes',
+      settings_vibrations: 'Vibrations',
+      settings_info: 'Device Info',
+      settings_system: 'System Information',
+      settings_regulatory: 'Regulatory Information',
+      settings_clear_data: 'Clear User Data',
+      water_lock_active: 'Water Lock Active',
+      find_phone: 'Find Phone',
+      restarting: 'Restarting...',
+      factory_resetting: 'Clearing User Data...',
+    };
+
+    const GUIDES = [
+      {
+        id: 'factory_reset',
+        icon: '🗑️',
+        title: 'Factory Reset (Clear User Data)',
+        desc: 'Erase all user data from inside Device info using the 3-second blue hold button.',
+        category: 'Settings',
+        jumpTo: 'settings_clear_data',
+        steps: [
+          { text: 'Swipe down from the Clock Face to open Quick Settings.', check: (s) => s.screen === 'quick_settings', swipeHint: 'down' },
+          { text: 'Tap "Settings" at the top of the list.', check: (s) => s.screen === 'settings', target: 'qs-settings-btn' },
+          { text: 'Scroll down and tap "Device info".', check: (s) => s.screen === 'settings_info', target: 'set-info-btn' },
+          { text: 'Tap "Clear User Data" (3rd item in Device info).', check: (s) => s.screen === 'settings_clear_data', target: 'info-clear-btn' },
+          { text: 'Press and hold the blue "Hold 3 Seconds" button until it completes.', check: (s) => s.screen === 'factory_resetting', target: 'clear-hold-btn' },
+        ],
+      },
+      {
+        id: 'restart_device',
+        icon: '🔄',
+        title: 'Restart Device',
+        desc: 'Reboot the tracker and watch the authentic Fitbit dot-matrix logo animation.',
+        category: 'Settings',
+        jumpTo: 'settings',
+        steps: [
+          { text: 'Swipe down from the Clock Face to open Quick Settings.', check: (s) => s.screen === 'quick_settings', swipeHint: 'down' },
+          { text: 'Tap "Settings" at the top.', check: (s) => s.screen === 'settings', target: 'qs-settings-btn' },
+          { text: 'Scroll to the bottom and tap "Restart device".', check: (s) => s.screen === 'restarting', target: 'set-restart-btn' },
+        ],
+      },
+      {
+        id: 'water_lock',
+        icon: '💧',
+        title: 'Water Lock',
+        desc: 'Lock the touchscreen before swimming to prevent accidental water taps.',
+        category: 'Quick Settings',
+        jumpTo: 'quick_settings',
+        steps: [
+          { text: 'Swipe down from the Clock Face to open Quick Settings.', check: (s) => s.screen === 'quick_settings', swipeHint: 'down' },
+          { text: 'Tap "Water Lock" (2nd item from the top).', check: (s) => s.waterLock || s.screen === 'water_lock_active', target: 'qs-waterlock-btn' },
+        ],
+      },
+      {
+        id: 'change_vibration',
+        icon: '📳',
+        title: 'Change Vibration Strength',
+        desc: 'Switch vibration strength between Normal and Strong.',
+        category: 'Settings',
+        jumpTo: 'settings_vibrations',
+        steps: [
+          { text: 'Swipe down from the Clock Face to open Quick Settings.', check: (s) => s.screen === 'quick_settings', swipeHint: 'down' },
+          { text: 'Tap "Settings".', check: (s) => s.screen === 'settings', target: 'qs-settings-btn' },
+          { text: 'Tap "Vibrations" in the Settings list.', check: (s) => s.screen === 'settings_vibrations', target: 'set-vib-btn' },
+          { text: 'Choose "Normal" or "Strong" (active mode is highlighted in blue).', check: (s) => s.screen === 'settings_vibrations' && s._vibChanged, target: 'vib-strong-btn' },
+        ],
+      },
+      {
+        id: 'set_alarm',
+        icon: '⏰',
+        title: 'Set an Alarm',
+        desc: 'Navigate the horizontal carousel to Alarms and toggle or add an alarm.',
+        category: 'Apps',
+        jumpTo: 'alarms',
+        steps: [
+          { text: 'Swipe left from the Clock Face into the App Carousel.', check: (s) => CAROUSEL.includes(s.screen), swipeHint: 'left' },
+          { text: 'Keep swiping left until you reach "Alarms".', check: (s) => s.screen === 'alarms', swipeHint: 'left' },
+          { text: 'Tap an alarm switch or "+ Add Alarm" to configure it.', check: (s) => s.screen === 'alarms' && s._alarmTouched, target: 'alarm-toggle-btn' },
+        ],
+      },
+      {
+        id: 'start_exercise',
+        icon: '🏃',
+        title: 'Start an Exercise',
+        desc: 'Open the orange running pixel-man Exercise app and begin a live workout.',
+        category: 'Apps',
+        jumpTo: 'exercise_menu',
+        steps: [
+          { text: 'Swipe left from the Clock Face to open the App Carousel.', check: (s) => CAROUSEL.includes(s.screen), swipeHint: 'left' },
+          { text: 'Swipe to "Exercise" (orange running pixel-man).', check: (s) => s.screen === 'exercise', swipeHint: 'left' },
+          { text: 'Tap the Exercise icon to open workout options.', check: (s) => s.screen === 'exercise_menu', target: 'ex-open-btn' },
+          { text: 'Tap "Start" to begin your live workout.', check: (s) => s.screen === 'exercise_active', target: 'ex-start-btn' },
+        ],
+      },
+    ];
+
+    // =========================================================================
+    // SVG Assets (Fitbit Dot-Matrix Logo, Pixel Runner, Today Icons)
+    // =========================================================================
+    function getFitbitLogoSVG() {
+      const dots = [
+        { x: 16, y: 50, r: 4.2, o: 0.7 },
+        { x: 31, y: 36, r: 4.8, o: 0.8 },
+        { x: 31, y: 50, r: 5.0, o: 0.85 },
+        { x: 31, y: 64, r: 4.8, o: 0.8 },
+        { x: 47, y: 22, r: 5.4, o: 0.9 },
+        { x: 47, y: 36, r: 5.8, o: 0.95 },
+        { x: 47, y: 50, r: 6.1, o: 1.0 },
+        { x: 47, y: 64, r: 5.8, o: 0.95 },
+        { x: 47, y: 78, r: 5.4, o: 0.9 },
+        { x: 64, y: 36, r: 6.4, o: 0.95 },
+        { x: 64, y: 50, r: 6.8, o: 1.0 },
+        { x: 64, y: 64, r: 6.4, o: 0.95 },
+        { x: 82, y: 50, r: 7.4, o: 1.0 },
+      ];
+      return `
+        <svg viewBox="0 0 100 100" class="w-24 h-24 fitbit-logo-pulse" xmlns="http://www.w3.org/2000/svg">
+          ${dots.map(d => `<circle cx="${d.x}" cy="${d.y}" r="${d.r}" fill="#00B0B9" opacity="${d.o}" />`).join('')}
+        </svg>
+      `;
+    }
+
+    function getPixelRunnerSVG() {
+      const px = [
+        [10,2],[11,2],[10,3],[11,3],
+        [8,5],[9,5],[10,5],[7,6],[8,6],[9,6],[7,7],[8,7],[9,7],[6,8],[7,8],[8,8],
+        [11,5],[12,6],[13,6],[5,6],[4,7],[4,8],
+        [6,9],[7,9],[8,9],[9,10],[10,11],[10,12],[5,10],[4,11],[3,11],[2,12],
+      ];
+      return `
+        <svg viewBox="0 0 16 15" class="w-16 h-16 drop-shadow-[0_0_14px_rgba(255,107,0,0.45)]" xmlns="http://www.w3.org/2000/svg">
+          ${px.map(([x, y]) => `<circle cx="${x + 0.5}" cy="${y + 0.5}" r="0.44" fill="#FF6B00" />`).join('')}
+        </svg>
+      `;
+    }
+
+    function getTodayIcons() {
+      return {
+        steps: `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="#00B0B9"><path d="M8.5 3C6.8 3 5.5 4.8 5.5 7.2c0 1.8.8 3.2 1.8 4 .3.2.5.6.4 1l-.4 1.6c-.2.7.3 1.4 1 1.4h1.9c.7 0 1.2-.6 1.1-1.3-.3-2.2.2-4.4.7-6.4C12.3 5.2 10.6 3 8.5 3zm7 6c-1.7 0-3 1.8-3 4.2 0 1.8.8 3.2 1.8 4 .3.2.5.6.4 1l-.4 1.6c-.2.7.3 1.4 1 1.4h1.9c.7 0 1.2-.6 1.1-1.3-.3-2.2.2-4.4.7-6.4.3-2.3-1.4-4.5-3.5-4.5z"/></svg>`,
+        calories: `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="#FF6B00"><path d="M12.5 2.2c.3 2.5-.9 4.5-2.3 6.2-.8 1-1.6 2-2 3.2-.5-1.1-.6-2.2-.3-3.3C5.8 10 4.5 12.6 4.5 15.2 4.5 19.3 7.9 22 12 22s7.5-2.7 7.5-6.8c0-3.4-2.1-6.5-4.1-9-.9-1.1-2-2.5-2.9-4z"/></svg>`,
+        hourly: `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="#A78BFA" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="14" width="3" height="6" rx="1" fill="#A78BFA" stroke="none"/><rect x="8" y="10" width="3" height="10" rx="1" fill="#00B0B9" stroke="none"/><rect x="13" y="7" width="3" height="13" rx="1" fill="#A78BFA" stroke="none"/><rect x="18" y="12" width="3" height="8" rx="1" fill="#00B0B9" stroke="none"/></svg>`,
+        heart: `<svg viewBox="0 0 24 24" class="w-6 h-6 animate-pulse" fill="#F43F5E"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
+        sleep: `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="#818CF8"><path d="M19.5 14.5A8 8 0 019.5 4.5a7.5 7.5 0 00-1.5 14.8 8 8 0 0011.5-4.8z"/></svg>`,
+        sleepScore: `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="#A78BFA"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 7.1-1.01L12 2z"/></svg>`,
+        readiness: `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#22D3EE" stroke-width="2.2" stroke-dasharray="40 16" stroke-linecap="round"/><path d="M13 6.5L8.8 13h3.2l-1 4.5L15.2 11H12l1-4.5z" fill="#22D3EE"/></svg>`,
+        spo2: `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="#38BDF8"><path d="M12 2.5C12 2.5 6 9.3 6 14a6 6 0 0012 0c0-4.7-6-11.5-6-11.5z"/><circle cx="10" cy="14.5" r="1.4" fill="#000"/><circle cx="14" cy="13" r="1" fill="#000"/></svg>`,
+        exercise: `<svg viewBox="0 0 16 15" class="w-7 h-7" xmlns="http://www.w3.org/2000/svg">${[[10,2],[11,2],[10,3],[11,3],[8,5],[9,5],[10,5],[7,6],[8,6],[9,6],[7,7],[8,7],[9,7],[6,8],[7,8],[8,8],[11,5],[12,6],[13,6],[5,6],[4,7],[4,8],[6,9],[7,9],[8,9],[9,10],[10,11],[10,12],[5,10],[4,11],[3,11],[2,12]].map(([x, y]) => `<circle cx="${x + 0.5}" cy="${y + 0.5}" r="0.44" fill="#FF6B00" />`).join('')}</svg>`,
+      };
+    }
+
+    function formatSeconds(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatClockTime() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+      const date = `${days[now.getDay()]} ${now.getDate()}`;
+      return { hh, mm, date };
+    }
+
+    let toastTimer = null;
+    function showWatchToast(msg) {
+      const el = document.getElementById('watchToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.opacity = '1';
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 1600);
+    }
+
+    function navigateTo(screen, anim = 'fade-in', pushHistory = true) {
+      if (state.screen === screen) { renderWatch(); return; }
+      if (pushHistory && !['restarting', 'factory_resetting'].includes(state.screen)) {
+        state.history.push(state.screen);
+      }
+      state.screen = screen;
+      state.animClass = anim;
+      state.screenOff = false;
+      updateGuideProgress();
+      renderWatch();
+    }
+
+    function getActiveGuideTarget() {
+      if (!state.activeGuideId || state.guideCompleted) return { target: null, swipeHint: null };
+      const g = GUIDES.find(x => x.id === state.activeGuideId);
+      if (!g) return { target: null, swipeHint: null };
+      const visited = state.visitedSteps[g.id] || [];
+      const nextIdx = g.steps.findIndex((_, i) => !visited[i]);
+      if (nextIdx === -1) return { target: null, swipeHint: null };
+      const step = g.steps[nextIdx];
+      return { target: step.target || null, swipeHint: step.swipeHint || null };
+    }
+
+    function pulseClass(targetId) {
+      return getActiveGuideTarget().target === targetId ? 'guide-pulse' : '';
+    }
+
+    function carouselDots(activeId) {
+      return `
+        <div class="flex items-center justify-center gap-1.5 py-1.5 shrink-0">
+          ${CAROUSEL.map(id => `<span class="w-1.5 h-1.5 rounded-full ${id === activeId ? 'bg-white' : 'bg-slate-600'}"></span>`).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // Watch Screen Renderer
+    // =========================================================================
+    function renderWatch() {
+      const vp = document.getElementById('watchViewport');
+      const badge = document.getElementById('currentScreenBadge');
+      if (badge) badge.textContent = state.screenOff ? 'Screen Off' : (SCREEN_NAMES[state.screen] || state.screen);
+
+      if (state.screenOff) {
+        vp.innerHTML = `<div onclick="wakeScreen()" class="w-full h-full bg-black cursor-pointer flex items-center justify-center"><span class="text-[9px] text-slate-800">Tap or press button to wake</span></div>`;
+        updateSwipeHintOverlay();
+        return;
+      }
+
+      let html = '';
+
+      if (state.screen === 'clock') {
+        const t = formatClockTime();
+        const st = STATS[state.statIndex];
+        html = `
+          <div class="screen-view ${state.animClass} p-4 justify-between items-center text-center bg-black">
+            <div class="w-full flex items-center justify-between text-[9px] text-slate-500 px-1">
+              <span>${state.dnd ? '🌙' : ''} ${state.sleepMode ? '💤' : ''}</span>
+              <span class="font-semibold text-emerald-400">94%</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <div class="text-[11px] font-semibold tracking-widest text-slate-400 mb-1">${t.date}</div>
+              <div class="text-[54px] font-extrabold leading-none tracking-tight text-white">${t.hh}</div>
+              <div class="text-[54px] font-extrabold leading-none tracking-tight text-cyan-400">${t.mm}</div>
+            </div>
+            <button onclick="cycleStat()" class="w-full py-2 px-3 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-slate-600 transition flex items-center justify-center gap-2 cursor-pointer">
+              <span class="text-sm">${st.icon}</span>
+              <span class="text-sm font-bold" style="color:${st.color}">${st.value}</span>
+              <span class="text-[9px] font-semibold text-slate-400">${st.label}</span>
+            </button>
+          </div>
+        `;
+      }
+
+      // FITBIT TODAY (Swipe Up — exact ascending order)
+      else if (state.screen === 'today') {
+        const ic = getTodayIcons();
+        html = `
+          <div class="screen-view ${state.animClass} p-3 watch-scroll overflow-y-auto bg-black">
+            <div class="text-center text-[10px] font-bold uppercase tracking-wider text-cyan-400 mb-2 shrink-0">Today</div>
+            <div class="flex flex-col space-y-2 pb-5">
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center gap-2.5">
+                <div class="shrink-0">${ic.steps}</div>
+                <div class="flex flex-col">
+                  <span class="text-sm font-extrabold text-[#00B0B9] leading-tight">8,426</span>
+                  <span class="text-[9px] text-slate-400 font-medium">Steps</span>
+                </div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center gap-2.5">
+                <div class="shrink-0">${ic.calories}</div>
+                <div class="flex flex-col">
+                  <span class="text-sm font-extrabold text-[#FF6B00] leading-tight">1,840</span>
+                  <span class="text-[9px] text-slate-400 font-medium">Calories</span>
+                </div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center gap-2.5">
+                <div class="shrink-0">${ic.hourly}</div>
+                <div class="flex flex-col">
+                  <span class="text-sm font-extrabold text-[#A78BFA] leading-tight">7 / 9</span>
+                  <span class="text-[9px] text-slate-400 font-medium">Hourly activity</span>
+                </div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center gap-2.5">
+                <div class="shrink-0">${ic.heart}</div>
+                <div class="flex flex-col">
+                  <span class="text-[11px] font-bold text-[#F43F5E] leading-tight">Heart rate</span>
+                  <span class="text-sm font-extrabold text-white leading-tight mt-0.5">68 <span class="text-[9px] font-semibold text-slate-400">BPM</span></span>
+                  <span class="text-[10px] font-semibold text-rose-300 leading-tight">62 <span class="text-[9px] font-normal text-slate-400">RHR</span></span>
+                </div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center gap-2.5">
+                <div class="shrink-0">${ic.sleep}</div>
+                <div class="flex flex-col">
+                  <span class="text-sm font-extrabold text-[#818CF8] leading-tight">7h 24m</span>
+                  <span class="text-[9px] text-slate-400 font-medium">Sleep</span>
+                </div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center gap-2.5">
+                <div class="shrink-0">${ic.sleepScore}</div>
+                <div class="flex flex-col">
+                  <span class="text-sm font-extrabold text-[#A78BFA] leading-tight">84</span>
+                  <span class="text-[9px] text-slate-400 font-medium">Sleep score</span>
+                </div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center gap-2.5">
+                <div class="shrink-0">${ic.readiness}</div>
+                <div class="flex flex-col">
+                  <span class="text-sm font-extrabold text-[#22D3EE] leading-tight">78</span>
+                  <span class="text-[9px] text-slate-400 font-medium">Readiness score</span>
+                </div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center gap-2.5">
+                <div class="shrink-0">${ic.spo2}</div>
+                <div class="flex flex-col">
+                  <span class="text-sm font-extrabold text-[#38BDF8] leading-tight">97%</span>
+                  <span class="text-[9px] text-slate-400 font-medium">SpO2%</span>
+                </div>
+              </div>
+              <button onclick="navigateTo('exercise_menu', 'slide-in-left')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-[#FF6B00]/40 hover:bg-slate-800 flex items-center justify-between text-left transition cursor-pointer">
+                <div class="flex items-center gap-2.5">
+                  <div class="shrink-0">${ic.exercise}</div>
+                  <div class="flex flex-col">
+                    <span class="text-xs font-extrabold text-[#FF6B00]">Exercise</span>
+                    <span class="text-[9px] text-slate-400">Open Run</span>
+                  </div>
+                </div>
+                <span class="text-slate-500 text-xs">›</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      // QUICK SETTINGS (Swipe Down — exact descending order)
+      else if (state.screen === 'quick_settings') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 watch-scroll overflow-y-auto bg-black">
+            <div class="text-center text-[10px] font-bold uppercase tracking-wider text-cyan-400 mb-2 shrink-0">Quick Settings</div>
+            <div class="flex flex-col space-y-2 pb-4">
+              <button onclick="navigateTo('settings', 'slide-in-left')" class="${pulseClass('qs-settings-btn')} w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Settings</span>
+                <span class="text-slate-400 text-xs">⚙️</span>
+              </button>
+              <button onclick="toggleWaterLock()" class="${pulseClass('qs-waterlock-btn')} w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Water Lock</span>
+                <span class="text-[9px] font-bold ${state.waterLock ? 'text-cyan-400' : 'text-slate-500'}">${state.waterLock ? 'ON' : 'OFF'}</span>
+              </button>
+              <button onclick="toggleWornOnWrist()" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Worn on Wrist</span>
+                <span class="text-[9px] font-bold ${state.wornOnWrist ? 'text-cyan-400' : 'text-amber-400'}">${state.wornOnWrist ? 'Wrist' : 'Clip'}</span>
+              </button>
+              <button onclick="navigateTo('find_phone', 'fade-in')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Find Phone</span>
+                <span class="text-slate-400 text-xs">📱</span>
+              </button>
+              <button onclick="toggleQS('sleepMode', 'Sleep Mode')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Sleep Mode</span>
+                <span class="text-[9px] font-bold ${state.sleepMode ? 'text-indigo-400' : 'text-slate-500'}">${state.sleepMode ? 'ON' : 'OFF'}</span>
+              </button>
+              <button onclick="toggleQS('dnd', 'DND')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">DND</span>
+                <span class="text-[9px] font-bold ${state.dnd ? 'text-purple-400' : 'text-slate-500'}">${state.dnd ? 'ON' : 'OFF'}</span>
+              </button>
+              <button onclick="toggleQS('autoWake', 'Auto Wake')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Auto Wake</span>
+                <span class="text-[9px] font-bold ${state.autoWake ? 'text-cyan-400' : 'text-slate-500'}">${state.autoWake ? 'ON' : 'OFF'}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'water_lock_active') {
+        html = `
+          <div class="screen-view ${state.animClass} p-4 items-center justify-center text-center bg-black gap-3">
+            <div class="text-4xl">💧</div>
+            <div class="text-sm font-bold text-cyan-400">Water Lock On</div>
+            <div class="text-[10px] text-slate-400 leading-snug">Screen locked for swimming. Tap below firmly to unlock.</div>
+            <button onclick="unlockWaterLock()" class="w-full py-2.5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-bold cursor-pointer">Unlock</button>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'find_phone') {
+        html = `
+          <div class="screen-view ${state.animClass} p-4 items-center justify-center text-center bg-black gap-3">
+            <div class="text-4xl animate-bounce">📱</div>
+            <div class="text-sm font-bold text-white">Ringing Phone...</div>
+            <div class="text-[10px] text-slate-400">Check nearby for your paired phone</div>
+            <button onclick="handleSideShortPress()" class="w-full py-2.5 rounded-2xl bg-slate-800 text-white text-xs font-bold cursor-pointer">Stop</button>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'quick_menu') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 watch-scroll overflow-y-auto bg-black">
+            <div class="text-center text-[10px] font-bold uppercase tracking-wider text-cyan-400 mb-2">Quick Menu</div>
+            <div class="flex flex-col space-y-2">
+              <button onclick="toggleQS('dnd', 'DND')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex justify-between text-[11px] font-semibold text-white cursor-pointer">
+                <span>DND</span><span class="${state.dnd ? 'text-purple-400' : 'text-slate-500'}">${state.dnd ? 'ON' : 'OFF'}</span>
+              </button>
+              <button onclick="toggleWaterLock()" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex justify-between text-[11px] font-semibold text-white cursor-pointer">
+                <span>Water Lock</span><span class="${state.waterLock ? 'text-cyan-400' : 'text-slate-500'}">${state.waterLock ? 'ON' : 'OFF'}</span>
+              </button>
+              <button onclick="navigateTo('settings', 'slide-in-left')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex justify-between text-[11px] font-semibold text-white cursor-pointer">
+                <span>Settings</span><span class="text-slate-500">›</span>
+              </button>
+              <button onclick="navigateTo('clock', 'fade-in')" class="w-full p-2.5 rounded-2xl bg-slate-800 text-center text-[11px] font-semibold text-slate-200 cursor-pointer">Close</button>
+            </div>
+          </div>
+        `;
+      }
+
+      // Horizontal Carousel: Notifications -> Exercise -> Alarms -> Timers -> Relax
+      else if (state.screen === 'notifications') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 watch-scroll overflow-y-auto bg-black">
+            ${carouselDots('notifications')}
+            <div class="text-center text-xs font-bold text-white mb-2">Notifications</div>
+            <div class="flex flex-col space-y-2">
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800">
+                <div class="text-[10px] font-bold text-cyan-400">Messages</div>
+                <div class="text-[10px] text-slate-200 mt-0.5">Ready for our evening run?</div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800">
+                <div class="text-[10px] font-bold text-emerald-400">Fitbit</div>
+                <div class="text-[10px] text-slate-200 mt-0.5">You hit 8,000 steps today!</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'exercise') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 justify-between items-center text-center bg-black">
+            ${carouselDots('exercise')}
+            <button onclick="navigateTo('exercise_menu', 'slide-in-left')" class="${pulseClass('ex-open-btn')} flex-1 w-full flex flex-col items-center justify-center gap-3 rounded-2xl hover:bg-white/5 transition cursor-pointer">
+              <div class="w-24 h-24 rounded-full bg-[#FF6B00]/15 border border-[#FF6B00]/35 flex items-center justify-center">
+                ${getPixelRunnerSVG()}
+              </div>
+              <div>
+                <div class="text-base font-bold text-[#FF6B00] tracking-tight">Exercise</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">Tap to open Run</div>
+              </div>
+            </button>
+            <div class="h-2"></div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'exercise_menu') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 watch-scroll overflow-y-auto bg-black">
+            <div class="flex items-center justify-center gap-1.5 mb-2 shrink-0">
+              <span class="w-2 h-2 rounded-full bg-[#FF6B00]"></span>
+              <span class="text-[11px] font-bold text-[#FF6B00]">Run</span>
+            </div>
+            <div class="flex flex-col space-y-2 pb-4">
+              <button onclick="startExercise()" class="${pulseClass('ex-start-btn')} w-full py-3 rounded-2xl bg-[#FF6B00] hover:bg-orange-500 text-black text-xs font-extrabold text-center shadow-lg shadow-orange-600/30 cursor-pointer">Start</button>
+              <button onclick="cycleExGoal()" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="flex flex-col"><span class="text-[11px] font-semibold text-white">Set a goal</span><span class="text-[9px] text-[#FF6B00]">${state.exerciseGoal}</span></span>
+                <span class="text-slate-500 text-xs">›</span>
+              </button>
+              <button onclick="cycleExLaps()" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="flex flex-col"><span class="text-[11px] font-semibold text-white">Set laps</span><span class="text-[9px] text-[#FF6B00]">${state.exerciseLaps}</span></span>
+                <span class="text-slate-500 text-xs">›</span>
+              </button>
+              <button onclick="toggleExOpt('exerciseHrZone', 'Heart zone notif')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white pr-2">Heart zone notifications</span>
+                <span class="text-[9px] font-bold shrink-0 ${state.exerciseHrZone ? 'text-[#00B0B9]' : 'text-slate-500'}">${state.exerciseHrZone ? 'ON' : 'OFF'}</span>
+              </button>
+              <button onclick="toggleExOpt('exerciseGps', 'GPS')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="flex flex-col"><span class="text-[11px] font-semibold text-white">GPS</span><span class="text-[9px] ${state.exerciseGps ? 'text-[#00B0B9]' : 'text-slate-500'}">${state.exerciseGps ? 'On' : 'Off'}</span></span>
+                <span class="text-[9px] font-bold shrink-0 ${state.exerciseGps ? 'text-[#00B0B9]' : 'text-slate-500'}">${state.exerciseGps ? 'ON' : 'OFF'}</span>
+              </button>
+              <button onclick="toggleExOpt('exerciseAutoPause', 'Auto pause')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Auto pause</span>
+                <span class="text-[9px] font-bold shrink-0 ${state.exerciseAutoPause ? 'text-[#00B0B9]' : 'text-slate-500'}">${state.exerciseAutoPause ? 'ON' : 'OFF'}</span>
+              </button>
+              <button onclick="toggleExOpt('exerciseAutoStop', 'Auto stop')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Auto stop</span>
+                <span class="text-[9px] font-bold shrink-0 ${state.exerciseAutoStop ? 'text-[#00B0B9]' : 'text-slate-500'}">${state.exerciseAutoStop ? 'ON' : 'OFF'}</span>
+              </button>
+              <button onclick="toggleExOpt('exerciseAod', 'Always on display')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Always on display</span>
+                <span class="text-[9px] font-bold shrink-0 ${state.exerciseAod ? 'text-[#00B0B9]' : 'text-slate-500'}">${state.exerciseAod ? 'ON' : 'OFF'}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'exercise_active') {
+        const bpm = 128 + (state.exerciseSeconds % 9);
+        html = `
+          <div class="screen-view ${state.animClass} p-4 justify-between items-center text-center bg-black">
+            <div class="text-[11px] font-bold text-[#FF6B00] uppercase tracking-wider">Run ${state.exerciseRunning ? '• Live' : '• Paused'}</div>
+            <div class="flex flex-col items-center gap-1">
+              <div class="text-4xl font-extrabold text-white tracking-tight">${formatSeconds(state.exerciseSeconds)}</div>
+              <div class="text-xs font-semibold text-rose-400">❤️ ${bpm} BPM</div>
+              <div class="text-[10px] text-slate-400">GPS: ${state.exerciseGps ? 'On' : 'Off'} • Goal: ${state.exerciseGoal}</div>
+            </div>
+            <div class="w-full flex flex-col gap-2">
+              <button onclick="toggleExercisePause()" class="w-full py-2 rounded-2xl bg-[#FF6B00] text-black text-xs font-bold cursor-pointer">${state.exerciseRunning ? 'Pause' : 'Resume'}</button>
+              <button onclick="stopExercise()" class="w-full py-2 rounded-2xl bg-red-600 text-white text-xs font-bold cursor-pointer">Stop &amp; Save</button>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'alarms') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 watch-scroll overflow-y-auto bg-black">
+            ${carouselDots('alarms')}
+            <div class="text-center text-xs font-bold text-white mb-2">Alarms</div>
+            <div class="flex flex-col space-y-2 pb-4">
+              ${state.alarms.map((a, idx) => `
+                <button onclick="toggleAlarm(${a.id})" class="${idx === 0 ? pulseClass('alarm-toggle-btn') : ''} w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                  <span class="flex flex-col">
+                    <span class="text-sm font-bold ${a.enabled ? 'text-white' : 'text-slate-500'}">${a.time}</span>
+                    <span class="text-[9px] text-slate-400">${a.label}</span>
+                  </span>
+                  <span class="text-[9px] font-bold ${a.enabled ? 'text-cyan-400' : 'text-slate-500'}">${a.enabled ? 'ON' : 'OFF'}</span>
+                </button>
+              `).join('')}
+              <button onclick="addQuickAlarm()" class="w-full py-2 rounded-2xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold cursor-pointer">+ Add Alarm</button>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'timers') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 justify-between items-center text-center bg-black">
+            ${carouselDots('timers')}
+            <div class="text-xs font-bold text-white">Timers</div>
+            <div class="text-4xl font-extrabold text-amber-400">${formatSeconds(state.timerSeconds)}</div>
+            <div class="w-full flex flex-col gap-2">
+              <button onclick="toggleTimer()" class="w-full py-2.5 rounded-2xl bg-amber-500 text-black text-xs font-bold cursor-pointer">${state.timerRunning ? 'Pause' : 'Start'}</button>
+              <button onclick="resetTimer()" class="w-full py-2 rounded-2xl bg-slate-800 text-slate-200 text-xs font-semibold cursor-pointer">Reset 05:00</button>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'relax') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 justify-between items-center text-center bg-black">
+            ${carouselDots('relax')}
+            <div class="text-xs font-bold text-teal-300">Relax</div>
+            <div class="w-24 h-24 rounded-full border-2 border-teal-400/60 bg-teal-500/15 flex items-center justify-center ${state.relaxRunning ? 'breathe-ring' : ''}">
+              <span class="text-[10px] font-bold text-teal-200">${state.relaxRunning ? 'Breathe...' : '2 min'}</span>
+            </div>
+            <button onclick="toggleRelax()" class="w-full py-2.5 rounded-2xl bg-teal-500 text-black text-xs font-bold cursor-pointer">${state.relaxRunning ? 'Stop' : 'Start'}</button>
+          </div>
+        `;
+      }
+
+      // SETTINGS
+      else if (state.screen === 'settings') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 watch-scroll overflow-y-auto bg-black">
+            <div class="text-center text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 shrink-0">Settings</div>
+            <div class="flex flex-col space-y-2 pb-4">
+              <button onclick="navigateTo('settings_display', 'slide-in-left')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Display settings</span>
+                <span class="text-slate-500 text-xs">›</span>
+              </button>
+              <button onclick="navigateTo('settings_quiet', 'slide-in-left')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Quiet modes</span>
+                <span class="text-slate-500 text-xs">›</span>
+              </button>
+              <button onclick="toggleSetting('heartRateOn', 'Heart Rate')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Heart Rate</span>
+                <span class="text-[9px] font-bold ${state.heartRateOn ? 'text-cyan-400' : 'text-slate-500'}">${state.heartRateOn ? 'ON' : 'OFF'}</span>
+              </button>
+              <button onclick="toggleSetting('azmNotif', 'AZM notifications')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white pr-2">AZM notifications</span>
+                <span class="text-[9px] font-bold shrink-0 ${state.azmNotif ? 'text-cyan-400' : 'text-slate-500'}">${state.azmNotif ? 'ON' : 'OFF'}</span>
+              </button>
+              <button onclick="toggleSetting('buttonLock', 'Button lock')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Button lock</span>
+                <span class="text-[9px] font-bold ${state.buttonLock ? 'text-cyan-400' : 'text-slate-500'}">${state.buttonLock ? 'ON' : 'OFF'}</span>
+              </button>
+              <button onclick="navigateTo('settings_vibrations', 'slide-in-left')" class="${pulseClass('set-vib-btn')} w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="flex flex-col">
+                  <span class="text-[11px] font-semibold text-white">Vibrations</span>
+                  <span class="text-[9px] text-blue-400 font-medium">${state.vibration}</span>
+                </span>
+                <span class="text-slate-500 text-xs">›</span>
+              </button>
+              <button onclick="navigateTo('settings_info', 'slide-in-left')" class="${pulseClass('set-info-btn')} w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Device info</span>
+                <span class="text-slate-500 text-xs">›</span>
+              </button>
+              <button onclick="triggerRestart()" class="${pulseClass('set-restart-btn')} w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Restart device</span>
+                <span class="text-slate-500 text-xs">›</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'settings_display') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 watch-scroll overflow-y-auto bg-black">
+            <div class="text-center text-[11px] font-bold text-white mb-2">Display settings</div>
+            <div class="flex flex-col space-y-2">
+              <button onclick="cycleBrightness()" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex justify-between text-[11px] text-white cursor-pointer">
+                <span>Brightness</span><span class="text-cyan-400">${state.displayBrightness}</span>
+              </button>
+              <button onclick="toggleQS('autoWake', 'Screen Wake')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex justify-between text-[11px] text-white cursor-pointer">
+                <span>Screen Wake</span><span class="${state.autoWake ? 'text-cyan-400' : 'text-slate-500'}">${state.autoWake ? 'Auto' : 'Manual'}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'settings_quiet') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 watch-scroll overflow-y-auto bg-black">
+            <div class="text-center text-[11px] font-bold text-white mb-2">Quiet modes</div>
+            <div class="flex flex-col space-y-2">
+              <button onclick="toggleSetting('quietModeExerciseFocus', 'Exercise Focus')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex justify-between text-[11px] text-white cursor-pointer">
+                <span>Exercise Focus</span><span class="${state.quietModeExerciseFocus ? 'text-cyan-400' : 'text-slate-500'}">${state.quietModeExerciseFocus ? 'ON' : 'OFF'}</span>
+              </button>
+              <button onclick="toggleQS('dnd', 'DND')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex justify-between text-[11px] text-white cursor-pointer">
+                <span>DND</span><span class="${state.dnd ? 'text-purple-400' : 'text-slate-500'}">${state.dnd ? 'ON' : 'OFF'}</span>
+              </button>
+              <button onclick="toggleQS('sleepMode', 'Sleep Mode')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex justify-between text-[11px] text-white cursor-pointer">
+                <span>Sleep Mode</span><span class="${state.sleepMode ? 'text-indigo-400' : 'text-slate-500'}">${state.sleepMode ? 'ON' : 'OFF'}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'settings_vibrations') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 bg-black">
+            <div class="text-center text-[11px] font-bold text-white mb-3">Vibrations</div>
+            <div class="flex flex-col space-y-2.5">
+              <button onclick="setVibration('Normal')" class="w-full p-3 rounded-2xl text-left text-xs font-bold border transition cursor-pointer ${state.vibration === 'Normal' ? 'bg-blue-600 border-blue-400 text-white shadow-lg shadow-blue-600/30' : 'bg-slate-900 border-slate-800 text-slate-300'}">
+                Normal
+              </button>
+              <button onclick="setVibration('Strong')" class="${pulseClass('vib-strong-btn')} w-full p-3 rounded-2xl text-left text-xs font-bold border transition cursor-pointer ${state.vibration === 'Strong' ? 'bg-blue-600 border-blue-400 text-white shadow-lg shadow-blue-600/30' : 'bg-slate-900 border-slate-800 text-slate-300'}">
+                Strong
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'settings_info') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 watch-scroll overflow-y-auto bg-black">
+            <div class="text-center text-[11px] font-bold text-white mb-2">Device info</div>
+            <div class="flex flex-col space-y-2">
+              <button onclick="navigateTo('settings_system', 'slide-in-left')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">System information</span>
+                <span class="text-slate-500 text-xs">›</span>
+              </button>
+              <button onclick="navigateTo('settings_regulatory', 'slide-in-left')" class="w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-white">Regulatory information</span>
+                <span class="text-slate-500 text-xs">›</span>
+              </button>
+              <button onclick="navigateTo('settings_clear_data', 'slide-in-left')" class="${pulseClass('info-clear-btn')} w-full p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-left cursor-pointer">
+                <span class="text-[11px] font-semibold text-red-400">Clear User Data</span>
+                <span class="text-slate-500 text-xs">›</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'settings_system') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 watch-scroll overflow-y-auto bg-black">
+            <div class="text-center text-[11px] font-bold text-white mb-2">System information</div>
+            <div class="flex flex-col space-y-2 text-[10px]">
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800"><div class="text-slate-400">Firmware</div><div class="font-bold text-white">1.201.39</div></div>
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800"><div class="text-slate-400">Model</div><div class="font-bold text-white">FB424</div></div>
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800"><div class="text-slate-400">Battery</div><div class="font-bold text-emerald-400">94%</div></div>
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800"><div class="text-slate-400">Serial</div><div class="font-mono text-white">IN3-84A9-22C1</div></div>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'settings_regulatory') {
+        html = `
+          <div class="screen-view ${state.animClass} p-3 watch-scroll overflow-y-auto bg-black">
+            <div class="text-center text-[11px] font-bold text-white mb-2">Regulatory information</div>
+            <div class="flex flex-col space-y-2 text-[10px]">
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800"><div class="text-slate-400">FCC ID</div><div class="font-bold text-white">XRAFB424</div></div>
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800"><div class="text-slate-400">IC</div><div class="font-bold text-white">8542A-FB424</div></div>
+              <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800"><div class="text-slate-400">Marks</div><div class="font-bold text-white">CE • RoHS • UKCA</div></div>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'settings_clear_data') {
+        const remaining = Math.max(0, (3 - (state.holdProgress / 100) * 3)).toFixed(1);
+        html = `
+          <div class="screen-view ${state.animClass} p-3.5 justify-between items-center text-center bg-black">
+            <div class="mt-2">
+              <div class="text-xs font-bold text-white">Clear User Data?</div>
+              <div class="text-[10px] text-slate-400 mt-1 leading-snug">Erases all data, apps &amp; settings on this tracker.</div>
+            </div>
+            <div class="w-full flex flex-col gap-2.5 mb-2">
+              <button
+                id="clearHoldBtn"
+                onmousedown="startHoldClear()"
+                onmouseup="stopHoldClear()"
+                onmouseleave="stopHoldClear()"
+                ontouchstart="startHoldClear(event)"
+                ontouchend="stopHoldClear()"
+                class="${pulseClass('clear-hold-btn')} relative overflow-hidden w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-lg shadow-blue-600/30 cursor-pointer select-none"
+              >
+                <span id="clearHoldFill" class="absolute inset-y-0 left-0 bg-cyan-400/50 transition-none" style="width:${state.holdProgress}%"></span>
+                <span id="clearHoldText" class="relative z-10">${state.holdProgress > 0 ? `Holding... ${remaining}s` : 'Hold 3 Seconds'}</span>
+              </button>
+              <button onclick="handleSideShortPress()" class="w-full py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold cursor-pointer">
+                Cancel
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.screen === 'restarting' || state.screen === 'factory_resetting') {
+        const label = state.screen === 'factory_resetting' ? 'Clearing User Data...' : 'Restarting...';
+        html = `
+          <div class="screen-view fade-in items-center justify-center text-center bg-black gap-4">
+            ${getFitbitLogoSVG()}
+            <div class="text-[10px] font-semibold tracking-wider text-slate-400">${label}</div>
+          </div>
+        `;
+      }
+
+      vp.innerHTML = html;
+      updateSwipeHintOverlay();
+    }
+
+    function updateSwipeHintOverlay() {
+      const overlay = document.getElementById('swipeHintOverlay');
+      const text = document.getElementById('swipeHintText');
+      if (!overlay || !text) return;
+      const { swipeHint } = getActiveGuideTarget();
+      if (!swipeHint) { overlay.classList.add('hidden'); return; }
+      const map = { down: '▼ Swipe Down', up: '▲ Swipe Up', left: '◀ Swipe Left', right: '▶ Swipe Right' };
+      text.textContent = map[swipeHint] || '';
+      overlay.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // Tracker Actions
+    // =========================================================================
+    window.wakeScreen = () => { state.screenOff = false; renderWatch(); };
+    window.cycleStat = () => { state.statIndex = (state.statIndex + 1) % STATS.length; renderWatch(); };
+    window.toggleQS = (prop, label) => { state[prop] = !state[prop]; showWatchToast(`${label}: ${state[prop] ? 'ON' : 'OFF'}`); renderWatch(); };
+    window.toggleWornOnWrist = () => { state.wornOnWrist = !state.wornOnWrist; showWatchToast(state.wornOnWrist ? 'On Wrist' : 'On Clip'); renderWatch(); };
+    window.toggleWaterLock = () => {
+      state.waterLock = !state.waterLock;
+      if (state.waterLock) navigateTo('water_lock_active', 'fade-in');
+      else { showWatchToast('Water Lock: OFF'); renderWatch(); }
+    };
+    window.unlockWaterLock = () => { state.waterLock = false; showWatchToast('Unlocked'); navigateTo('clock', 'fade-in'); };
+    window.toggleSetting = (prop, label) => { state[prop] = !state[prop]; showWatchToast(`${label}: ${state[prop] ? 'ON' : 'OFF'}`); renderWatch(); };
+    window.cycleBrightness = () => {
+      const modes = ['Dim', 'Normal', 'Max'];
+      state.displayBrightness = modes[(modes.indexOf(state.displayBrightness) + 1) % modes.length];
+      showWatchToast(`Brightness: ${state.displayBrightness}`);
+      renderWatch();
+    };
+    window.setVibration = (mode) => {
+      state.vibration = mode;
+      state._vibChanged = true;
+      showWatchToast(`Vibration: ${mode}`);
+      updateGuideProgress();
+      renderWatch();
+    };
+
+    window.startExercise = () => { state.exerciseSeconds = 0; state.exerciseRunning = true; navigateTo('exercise_active', 'fade-in'); };
+    window.toggleExercisePause = () => { state.exerciseRunning = !state.exerciseRunning; renderWatch(); };
+    window.stopExercise = () => { state.exerciseRunning = false; showWatchToast('Workout Saved!'); navigateTo('exercise_menu', 'fade-in'); };
+    window.cycleExGoal = () => {
+      const opts = ['None', 'Distance', 'Time', 'Calories'];
+      state.exerciseGoal = opts[(opts.indexOf(state.exerciseGoal) + 1) % opts.length];
+      showWatchToast(`Goal: ${state.exerciseGoal}`);
+      renderWatch();
+    };
+    window.cycleExLaps = () => {
+      const opts = ['Off', '1 km', '0.5 km', '1 mi'];
+      state.exerciseLaps = opts[(opts.indexOf(state.exerciseLaps) + 1) % opts.length];
+      showWatchToast(`Laps: ${state.exerciseLaps}`);
+      renderWatch();
+    };
+    window.toggleExOpt = (prop, label) => { state[prop] = !state[prop]; showWatchToast(`${label}: ${state[prop] ? 'ON' : 'OFF'}`); renderWatch(); };
+
+    window.toggleAlarm = (id) => {
+      const a = state.alarms.find(x => x.id === id);
+      if (a) { a.enabled = !a.enabled; state._alarmTouched = true; showWatchToast(`${a.time} ${a.enabled ? 'ON' : 'OFF'}`); }
+      updateGuideProgress();
+      renderWatch();
+    };
+    window.addQuickAlarm = () => {
+      state.alarms.push({ id: Date.now(), time: '09:15', label: 'New alarm', enabled: true });
+      state._alarmTouched = true;
+      showWatchToast('Added 09:15');
+      updateGuideProgress();
+      renderWatch();
+    };
+    window.toggleTimer = () => { state.timerRunning = !state.timerRunning; renderWatch(); };
+    window.resetTimer = () => { state.timerRunning = false; state.timerSeconds = 300; renderWatch(); };
+    window.toggleRelax = () => { state.relaxRunning = !state.relaxRunning; renderWatch(); };
+
+    let holdInterval = null;
+    window.startHoldClear = (ev) => {
+      if (ev) ev.preventDefault();
+      if (holdInterval) return;
+      state.holdProgress = 0;
+      const start = Date.now();
+      holdInterval = setInterval(() => {
+        const elapsed = Date.now() - start;
+        state.holdProgress = Math.min(100, (elapsed / 3000) * 100);
+        const fill = document.getElementById('clearHoldFill');
+        const txt = document.getElementById('clearHoldText');
+        if (fill) fill.style.width = `${state.holdProgress}%`;
+        if (txt) txt.textContent = `Holding... ${Math.max(0, (3 - elapsed / 1000)).toFixed(1)}s`;
+        if (state.holdProgress >= 100) {
+          stopHoldClear();
+          triggerFactoryReset();
+        }
+      }, 40);
+    };
+    window.stopHoldClear = () => {
+      if (holdInterval) { clearInterval(holdInterval); holdInterval = null; }
+      if (state.holdProgress < 100) {
+        state.holdProgress = 0;
+        const fill = document.getElementById('clearHoldFill');
+        const txt = document.getElementById('clearHoldText');
+        if (fill) fill.style.width = '0%';
+        if (txt) txt.textContent = 'Hold 3 Seconds';
+      }
+    };
+
+    window.triggerRestart = () => {
+      navigateTo('restarting', 'fade-in', false);
+      setTimeout(() => { state.history = []; navigateTo('clock', 'fade-in', false); showWatchToast('Restarted'); }, 2800);
+    };
+
+    window.triggerFactoryReset = () => {
+      navigateTo('factory_resetting', 'fade-in', false);
+      setTimeout(() => {
+        state.history = [];
+        state.waterLock = false;
+        state.dnd = false;
+        state.sleepMode = false;
+        state.vibration = 'Normal';
+        state.holdProgress = 0;
+        navigateTo('clock', 'fade-in', false);
+        showWatchToast('Data Cleared');
+      }, 3200);
+    };
+
+    // =========================================================================
+    // Gestures & Input
+    // =========================================================================
+    window.handleSwipe = (dir) => {
+      if (state.screenOff || ['restarting', 'factory_resetting', 'water_lock_active'].includes(state.screen)) return;
+      if (state.screen === 'clock') {
+        if (dir === 'down') navigateTo('quick_settings', 'slide-in-down');
+        else if (dir === 'up') navigateTo('today', 'slide-in-up');
+        else if (dir === 'left') navigateTo(CAROUSEL[0], 'slide-in-left');
+        else if (dir === 'right') navigateTo(CAROUSEL[CAROUSEL.length - 1], 'slide-in-right');
+        return;
+      }
+      if (state.screen === 'today' && dir === 'down') { navigateTo('clock', 'slide-in-down'); return; }
+      if (state.screen === 'quick_settings' && dir === 'up') { navigateTo('clock', 'slide-in-up'); return; }
+      if (CAROUSEL.includes(state.screen)) {
+        const idx = CAROUSEL.indexOf(state.screen);
+        if (dir === 'left') navigateTo(idx < CAROUSEL.length - 1 ? CAROUSEL[idx + 1] : 'clock', 'slide-in-left');
+        else if (dir === 'right') navigateTo(idx > 0 ? CAROUSEL[idx - 1] : 'clock', 'slide-in-right');
+        return;
+      }
+      if (dir === 'right') handleSideShortPress();
+    };
+
+    window.handleSideShortPress = () => {
+      if (state.screenOff) { wakeScreen(); return; }
+      if (['restarting', 'factory_resetting'].includes(state.screen)) return;
+      if (state.screen === 'clock') { state.screenOff = true; renderWatch(); return; }
+      if (state.history.length > 0) {
+        state.screen = state.history.pop();
+        state.animClass = 'fade-in';
+        updateGuideProgress();
+        renderWatch();
+      } else {
+        navigateTo('clock', 'fade-in', false);
+      }
+    };
+
+    function bindInputEvents() {
+      const screenEl = document.getElementById('amoledScreen');
+      let startX = 0, startY = 0, dragging = false;
+
+      screenEl.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        startX = e.clientX;
+        startY = e.clientY;
+        dragging = true;
+      });
+      screenEl.addEventListener('pointerup', (e) => {
+        if (!dragging) return;
+        dragging = false;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) < 28 && Math.abs(dy) < 28) return;
+        if (Math.abs(dx) > Math.abs(dy)) handleSwipe(dx < 0 ? 'left' : 'right');
+        else handleSwipe(dy < 0 ? 'up' : 'down');
+      });
+
+      screenEl.addEventListener('wheel', (e) => {
+        const scrollable = screenEl.querySelector('.watch-scroll');
+        if (scrollable) scrollable.scrollTop += e.deltaY * 0.6;
+        else if (state.screen === 'clock') {
+          if (e.deltaY > 25) handleSwipe('up');
+          else if (e.deltaY < -25) handleSwipe('down');
+        }
+      }, { passive: true });
+
+      ['hapticLeft', 'hapticRight'].forEach(id => {
+        const btn = document.getElementById(id);
+        let pressTimer = null, longPressed = false;
+        const startPress = () => {
+          longPressed = false;
+          pressTimer = setTimeout(() => {
+            longPressed = true;
+            if (!['restarting', 'factory_resetting'].includes(state.screen)) navigateTo('quick_menu', 'fade-in');
+          }, 550);
+        };
+        const endPress = () => {
+          if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+          if (!longPressed) handleSideShortPress();
+        };
+        btn.addEventListener('pointerdown', startPress);
+        btn.addEventListener('pointerup', endPress);
+        btn.addEventListener('pointerleave', () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } });
+      });
+    }
+
+    // =========================================================================
+    // Right Panel: Interactive Guide Logic
+    // =========================================================================
+    window.selectGuide = (id) => {
+      state.activeGuideId = id;
+      state.guideCompleted = false;
+      if (id) {
+        state.visitedSteps[id] = [];
+        state._vibChanged = false;
+        state._alarmTouched = false;
+        updateGuideProgress();
+      }
+      renderGuides();
+      renderWatch();
+    };
+
+    window.jumpToGuideScreen = (screen) => navigateTo(screen, 'fade-in');
+
+    function updateGuideProgress() {
+      if (!state.activeGuideId) return;
+      const g = GUIDES.find(x => x.id === state.activeGuideId);
+      if (!g) return;
+      const visited = state.visitedSteps[g.id] || [];
+      g.steps.forEach((step, idx) => {
+        if (!visited[idx] && step.check(state)) visited[idx] = true;
+      });
+      state.visitedSteps[g.id] = visited;
+      state.guideCompleted = g.steps.every((_, idx) => visited[idx]);
+      renderGuides();
+    }
+
+    function renderGuides() {
+      const q = (document.getElementById('guideSearch').value || '').toLowerCase();
+      const listEl = document.getElementById('guideList');
+      const activeEl = document.getElementById('activeGuideView');
+      const clearBtn = document.getElementById('clearGuideBtn');
+      const banner = document.getElementById('guideCompleteBanner');
+
+      if (!state.activeGuideId) {
+        clearBtn.classList.add('hidden');
+        banner.classList.add('hidden');
+        activeEl.classList.add('hidden');
+        listEl.classList.remove('hidden');
+
+        const filtered = GUIDES.filter(g =>
+          g.title.toLowerCase().includes(q) ||
+          g.desc.toLowerCase().includes(q) ||
+          g.category.toLowerCase().includes(q)
+        );
+
+        listEl.innerHTML = filtered.map(g => `
+          <button onclick="selectGuide('${g.id}')" class="p-4 rounded-2xl bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800 hover:border-cyan-500/50 text-left transition flex flex-col gap-1.5 cursor-pointer">
+            <div class="flex items-center justify-between">
+              <span class="text-lg">${g.icon}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-medium">${g.category}</span>
+            </div>
+            <div class="text-sm font-bold text-white">${g.title}</div>
+            <div class="text-xs text-slate-400 leading-relaxed">${g.desc}</div>
+          </button>
+        `).join('') || `<div class="col-span-2 text-center text-xs text-slate-500 py-8">No walkthroughs match "${q}".</div>`;
+        return;
+      }
+
+      const g = GUIDES.find(x => x.id === state.activeGuideId);
+      const visited = state.visitedSteps[g.id] || [];
+      clearBtn.classList.remove('hidden');
+      listEl.classList.add('hidden');
+      activeEl.classList.remove('hidden');
+      if (state.guideCompleted) banner.classList.remove('hidden');
+      else banner.classList.add('hidden');
+
+      activeEl.innerHTML = `
+        <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">${g.icon}</span>
+            <div>
+              <h3 class="text-sm font-bold text-white">${g.title}</h3>
+              <p class="text-xs text-slate-400">${g.desc}</p>
+            </div>
+          </div>
+          <button onclick="jumpToGuideScreen('${g.jumpTo}')" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-bold transition cursor-pointer">
+            Show Me (Auto-Jump)
+          </button>
+        </div>
+        <div class="flex flex-col gap-2">
+          ${g.steps.map((step, i) => {
+            const done = !!visited[i];
+            const isCurrent = !done && visited.slice(0, i).every(Boolean);
+            return `
+              <div class="p-3 rounded-2xl border flex items-start gap-3 transition ${done ? 'bg-emerald-500/10 border-emerald-500/35' : isCurrent ? 'bg-cyan-500/10 border-cyan-500/50' : 'bg-slate-950/50 border-slate-800'}">
+                <div class="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-xs font-bold ${done ? 'bg-emerald-500 text-black' : isCurrent ? 'bg-cyan-500 text-black' : 'bg-slate-800 text-slate-400'}">
+                  ${done ? '✓' : i + 1}
+                </div>
+                <div class="text-xs leading-relaxed ${done ? 'text-emerald-200 line-through opacity-85' : isCurrent ? 'text-white font-semibold' : 'text-slate-400'}">
+                  ${step.text}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // Live clock & timers
+    let lastMinute = new Date().getMinutes();
+    setInterval(() => {
+      const nowMin = new Date().getMinutes();
+      if (nowMin !== lastMinute) {
+        lastMinute = nowMin;
+        if (state.screen === 'clock' && !state.screenOff) renderWatch();
+      }
+      if (state.exerciseRunning && state.screen === 'exercise_active') {
+        state.exerciseSeconds++;
+        renderWatch();
+      }
+      if (state.timerRunning) {
+        if (state.timerSeconds > 0) state.timerSeconds--;
+        else { state.timerRunning = false; showWatchToast('Timer Done!'); }
+        if (state.screen === 'timers') renderWatch();
+      }
+    }, 1000);
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('guideSearch').addEventListener('input', renderGuides);
+      bindInputEvents();
+      renderGuides();
+      renderWatch();
+    });
+  </script>
+</body>
+</html>
